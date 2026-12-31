@@ -161,7 +161,34 @@ class WeatherWallpaperService : WallpaperService() {
                 super.onCreate(savedInstanceState)
 
                 val wv = WebView(context).apply {
-                    webViewClient = WebViewClient()
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            super.onPageFinished(view, url)
+                            if (url != null && url.contains("earth.nullschool.net")) {
+                                val hideUiJs = """
+                                    (function() {
+                                        var style = document.createElement('style');
+                                        style.innerHTML = '#details, #menu, #sponsor, #notice, #earth, .card { display: none !important; }';
+                                        document.head.appendChild(style);
+                                        function hideBanners() {
+                                            document.querySelectorAll('div, button, a').forEach(function(el) {
+                                                var txt = (el.innerText || '').trim().toLowerCase();
+                                                if (txt === 'earth' || txt.indexOf('get the app') !== -1) {
+                                                    if (el.children.length <= 3) {
+                                                        el.style.display = 'none';
+                                                    }
+                                                }
+                                            });
+                                        }
+                                        hideBanners();
+                                        setTimeout(hideBanners, 1500);
+                                        setTimeout(hideBanners, 4000);
+                                    })();
+                                """.trimIndent()
+                                view?.evaluateJavascript(hideUiJs, null)
+                            }
+                        }
+                    }
                     settings.apply {
                         javaScriptEnabled = true
                         domStorageEnabled = true
